@@ -1,0 +1,145 @@
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
+      routes:
+        - id: paper-api-route
+          uri: lb://PROJECT-SERVICE
+          predicates:
+            - Path=/api/papers/**
+          filters:
+            - StripPrefix=0
+
+        - id: extraction-api-route
+          uri: lb://PROJECT-SERVICE
+          predicates:
+            - Path=/api/v1/extraction/**
+          filters:
+            - StripPrefix=0
+
+        - id: user-api-route
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - StripPrefix=0
+
+        - id: notification-api-route
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - StripPrefix=0
+
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowed-origins:
+              - "http://localhost:3000"
+              - "https://localhost:3000"
+              - "http://127.0.0.1:3000"
+              - "https://127.0.0.1:3000"
+              - "http://70.153.18.56:3000"
+              - "https://70.153.18.56:3000"
+              - "http://scholarai.indonesiacentral.cloudapp.azure.com:3000"
+              - "https://scholarai.indonesiacentral.cloudapp.azure.com:3000"
+              - "https://scholarai.me"
+              - "https://scholarai.me:3000"
+            allowed-methods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS
+            allowed-headers: "*"
+            allow-credentials: true
+            exposed-headers: "*"
+
+      httpclient:
+        response-timeout: 60000
+        connect-timeout: 30000
+        pool:
+          max-idle-time: PT15S
+          max-life-time: PT60S
+
+  cache:
+    type: caffeine
+
+  codec:
+    max-in-memory-size: 10MB
+
+server:
+  port: 8989
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://service-registry:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    hostname: ${HOSTNAME:api-gateway}
+    appname: api-gateway
+
+management:
+  info:
+    git:
+      mode: full
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,gateway
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+    gateway:
+      enabled: true
+  metrics:
+    tags:
+      application: "${spring.application.name}"
+  tracing:
+    enabled: false
+    sampling:
+      probability: 1
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  show-actuator: true
+  use-management-port: false
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    doc-expansion: none
+    persistAuthorization: true
+    deepLinking: true
+    displayRequestDuration: true
+    filter: true
+    showExtensions: true
+    operationsSorter: alpha
+    tagsSorter: alpha
+    tryItOutEnabled: true
+    disable-swagger-default-url: true
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty: DEBUG
+    org.springframework.security: DEBUG
